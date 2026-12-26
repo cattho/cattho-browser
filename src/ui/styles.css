@@ -1,0 +1,348 @@
+/*
+ * Cattho UI — hoja de estilos única de la barra superior.
+ *
+ * Reglas de bajo consumo:
+ * - Sin animaciones, transiciones, filtros ni backdrop-filter.
+ * - Sin fuentes ni imágenes externas (solo las del sistema).
+ * - Medidas exactas: 34 px (pestañas) + 42 px (navegación) + 2 px (carga) = 78 px lógicos,
+ *   que coinciden con TOOLBAR_HEIGHT_LOGICAL en src/app.rs.
+ */
+
+:root {
+  color-scheme: dark;
+  --bg: #111318;
+  --bg-deep: #0e1014;
+  --panel: #171a21;
+  --panel-active: #1b1e26;
+  --line: #2a2f3b;
+  --text: #e6e8ee;
+  --muted: #8b93a7;
+  --dim: #5f677b;
+  --accent: #7aa2f7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+body {
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", Roboto, Ubuntu, Cantarell, sans-serif;
+  font-size: 13px;
+  line-height: 1.2;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fila 1: pestañas (34 px)                                            */
+/* ------------------------------------------------------------------ */
+
+.tabstrip {
+  display: flex;
+  flex: 0 0 34px;
+  align-items: stretch;
+  height: 34px;
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: 0 0 184px;
+  align-items: center;
+  gap: 6px;
+  width: 184px;
+  min-width: 96px;
+  height: 33px; /* 34 px menos el borde inferior del tabstrip */
+  padding: 0 6px 0 10px;
+  border-right: 1px solid var(--line);
+  background: var(--bg-deep);
+  color: var(--muted);
+}
+
+.tab:hover {
+  background: #14171e;
+  color: #c3c9d8;
+}
+
+.tab.active {
+  background: var(--panel-active);
+  color: var(--text);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+/* Pestaña dormida: no tiene WebView, solo URL y título. Se marca con una "z" estática. */
+.tab.sleeping {
+  color: #7c8498;
+}
+
+.tab-sleep {
+  display: none;
+  flex: 0 0 auto;
+  padding: 0 3px;
+  border: 1px solid #34405c;
+  border-radius: 3px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+}
+
+.tab.sleeping .tab-sleep {
+  display: inline-block;
+}
+
+.tab-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab.loading .tab-title {
+  opacity: 0.62;
+}
+
+.tab-close {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.tab-close:hover {
+  background: #2a2f3b;
+  color: var(--text);
+}
+
+.new-tab {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 26px;
+  height: 24px;
+  margin: 0 4px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.new-tab:hover {
+  background: #1e222c;
+  color: var(--text);
+}
+
+.drag-space {
+  flex: 1 1 auto;
+  min-width: 8px;
+}
+
+.brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  padding: 0 12px 0 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  display: block;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+
+/* Controles propios de ventana (la ventana no tiene barra de título nativa). */
+.window-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-self: stretch;
+}
+
+.win-btn {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 33px; /* 34 px menos el borde inferior del tabstrip */
+  color: #aeb5c5;
+}
+
+.win-btn:hover {
+  background: #1c2029;
+  color: var(--text);
+}
+
+.win-btn:active {
+  background: #262b38;
+}
+
+.win-icon {
+  display: block;
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+/* El botón de maximizar alterna entre los dos iconos según el snapshot de Rust. */
+.win-max .ico-restore,
+.win-max.is-maximized .ico-max {
+  display: none;
+}
+
+.win-max.is-maximized .ico-restore {
+  display: block;
+}
+
+.win-close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.win-close:active {
+  background: #9e2216;
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ */
+/* Fila 2: navegación (42 px)                                          */
+/* ------------------------------------------------------------------ */
+
+.navbar {
+  display: flex;
+  flex: 0 0 42px;
+  align-items: center;
+  gap: 4px;
+  height: 42px;
+  padding: 0 8px;
+  background: var(--bg);
+}
+
+.nav-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.nav-btn {
+  width: 30px;
+  height: 28px;
+  border-radius: 6px;
+  color: #aeb5c5;
+  font-size: 15px;
+  line-height: 28px;
+  text-align: center;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background: #1c2029;
+  color: var(--text);
+}
+
+.nav-btn:disabled {
+  opacity: 0.32;
+}
+
+.url-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  margin-left: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  outline: none;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.url-input::placeholder {
+  color: #697187;
+}
+
+.url-input:focus {
+  border-color: var(--accent);
+  background: #141720;
+}
+
+/* ------------------------------------------------------------------ */
+/* Fila 3: indicador de carga (2 px, estático)                         */
+/* ------------------------------------------------------------------ */
+
+.loading-line {
+  flex: 0 0 2px;
+  height: 2px;
+  background: transparent;
+}
+
+.loading-line.loading {
+  background: var(--accent);
+}

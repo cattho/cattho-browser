@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- La barra solo carga sus propios assets locales; nada de scripts inline ni recursos remotos. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Cattho</title>
+  <!-- Rutas relativas: funcionan igual en cattho://ui/... y en el workaround http://cattho.ui/... de Windows. -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Fila 1: pestañas + controles de ventana (34 px, sin barra de título nativa) -->
+    <div class="tabstrip">
+      <!-- Marca oficial: copia inline de assets/logo/cattho-mark.svg (regenerar con scripts/logo/gen_logo.py). -->
+      <span class="brand" aria-hidden="true">
+        <svg class="brand-mark" viewBox="0 0 64 64" focusable="false">
+          <defs>
+            <linearGradient id="ct-w" x1="0" y1="2.14" x2="0" y2="61.97" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#f6f7f6"/>
+              <stop offset=".45" stop-color="#e8ecee"/>
+              <stop offset="1" stop-color="#c2ccd5"/>
+            </linearGradient>
+            <linearGradient id="ct-d" x1="0" y1="6.13" x2="0" y2="28.81" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#4c5462"/>
+              <stop offset="1" stop-color="#3f4754"/>
+            </linearGradient>
+            <linearGradient id="ct-l" x1="0" y1="11.64" x2="0" y2="26.22" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#747d8b"/>
+              <stop offset="1" stop-color="#636c7a"/>
+            </linearGradient>
+            <linearGradient id="ct-e" x1="37.29" y1="43.29" x2="49.71" y2="33.35" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#1dccf8"/>
+              <stop offset=".5" stop-color="#46e9db"/>
+              <stop offset="1" stop-color="#6efdc4"/>
+            </linearGradient>
+            <radialGradient id="ct-g">
+              <stop stop-color="#2fe6d8" stop-opacity=".28"/>
+              <stop offset=".5" stop-color="#2fe6d8" stop-opacity=".1"/>
+              <stop offset="1" stop-color="#2fe6d8" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="43.4" cy="38.6" rx="13.2" ry="8.8" transform="rotate(-34 43.4 38.6)" fill="url(#ct-g)"/>
+          <path d="M8.89 6.13Q13.75 13.05 17.31 20.01Q11.75 24.28 9.43 28.76L6.51 27.73 5.22 17.37 6.51 6.35Z" fill="url(#ct-d)"/>
+          <path d="M55.06 6.13Q50.2 13.05 46.63 20.01Q52.2 24.28 54.52 28.76L57.43 27.73 58.73 17.37 57.43 6.35Z" fill="url(#ct-d)"/>
+          <path d="M12.48 11.53Q15.14 15.76 17.31 20.01Q10.08 27.51 10.98 26.27L14.29 19.2Z" fill="url(#ct-l)"/>
+          <path d="M51.46 11.53Q48.81 15.76 46.63 20.01Q53.87 27.51 52.96 26.27L49.66 19.2Z" fill="url(#ct-l)"/>
+          <path d="M49.77 32.86C40.63 35.25 39.21 35.52 38.43 37.89C37.4 40.15 37.29 41.77 36.16 45.28C37.62 43.07 38.37 42.21 39.29 41.29C40.75 40.1 45.82 40.37 47.17 38.21C47.76 37.29 48.55 35.95 49.77 32.86Z" fill="url(#ct-e)"/>
+          <path d="M7.74 3.36C6.45 9.86 4.32 17.16 7.81 29.03C6.62 31.84 4.62 36.16 4.51 41.13C4.51 43.24 8.64 48.45 14.5 51.93C28.75 60.37 26.42 60.23 31.97 60.67C37.53 60.23 35.2 60.37 49.44 51.93C55.31 48.45 59.43 43.24 59.43 41.13C59.32 36.16 57.33 31.84 56.14 29.03C59.63 17.16 57.5 9.86 56.2 3.36Q47.71 8.19 41.56 16.5C39.07 15.31 35.62 15.04 31.97 15.04C28.33 15.04 24.87 15.31 22.39 16.5Q16.23 8.19 7.74 3.36Z" fill="none" stroke="url(#ct-w)" stroke-width="2.48" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">CATTHO</span>
+      </span>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Pestañas"></div>
+      <button id="new-tab" class="new-tab" type="button" title="Nueva pestaña" aria-label="Nueva pestaña">+</button>
+      <!-- Zona libre arrastrable: mueve la ventana; no tapa pestañas ni botones. -->
+      <div id="drag-space" class="drag-space" aria-hidden="true"></div>
+      <!-- Controles propios de ventana (reemplazan a la barra de título nativa). -->
+      <div class="window-controls" role="group" aria-label="Controles de ventana">
+        <button id="win-min" class="win-btn" type="button" title="Minimizar" aria-label="Minimizar">
+          <svg class="win-icon" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0 5.5h10"/></svg>
+        </button>
+        <button id="win-max" class="win-btn win-max" type="button" title="Maximizar" aria-label="Maximizar">
+          <svg class="win-icon ico-max" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="9" height="9"/></svg>
+          <svg class="win-icon ico-restore" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2.5 2.5V0.5h7v7h-2"/><rect x="0.5" y="2.5" width="7" height="7"/></svg>
+        </button>
+        <button id="win-close" class="win-btn win-close" type="button" title="Cerrar" aria-label="Cerrar">
+          <svg class="win-icon" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0.5 0.5l9 9M9.5 0.5l-9 9"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Fila 2: navegación (42 px) -->
+    <form id="nav-form" class="navbar" autocomplete="off">
+      <div class="nav-buttons">
+        <button id="back" class="nav-btn" type="button" title="Atrás" aria-label="Atrás" disabled>&#8592;</button>
+        <button id="forward" class="nav-btn" type="button" title="Adelante" aria-label="Adelante" disabled>&#8594;</button>
+        <button id="reload" class="nav-btn" type="button" title="Recargar" aria-label="Recargar" disabled>&#8635;</button>
+      </div>
+      <input
+        id="url-input"
+        class="url-input"
+        type="text"
+        name="url"
+        inputmode="url"
+        placeholder="Busca o escribe una dirección"
+        aria-label="Dirección o búsqueda"
+        spellcheck="false"
+        autocapitalize="off"
+        autocorrect="off"
+        autocomplete="off"
+      >
+    </form>
+
+    <!-- Fila 3: indicador de carga estático (2 px). Sin animaciones. -->
+    <div id="loading-line" class="loading-line" aria-hidden="true"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Nueva pestaña · Cattho</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111318;
+      --panel: #171a21;
+      --line: #2a2f3b;
+      --text: #e6e9f2;
+      --muted: #8b93a7;
+      --accent: #7aa2f7;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 40px 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", Roboto, Ubuntu, Cantarell, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    main { width: min(680px, 100%); }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .14em;
+    }
+    h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.15; font-weight: 650; }
+    .lead { margin: 0 0 26px; color: var(--muted); max-width: 58ch; }
+    .links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+    a {
+      display: block;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--text);
+      text-decoration: none;
+    }
+    a:hover { border-color: var(--accent); }
+    a span { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+    .note {
+      margin: 0;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      background: #141822;
+      color: #aab2c5;
+      font-size: 13px;
+    }
+    code { color: #c8d3f5; font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">CATTHO BROWSER · v0.1</p>
+    <h1>Nueva pestaña</h1>
+    <p class="lead">
+      Escribe una dirección o una búsqueda en la barra superior. Si lo que escribes no parece
+      una URL, se buscará en DuckDuckGo.
+    </p>
+
+    <nav class="links" aria-label="Enlaces rápidos">
+      <a href="https://duckduckgo.com/">DuckDuckGo <span>buscador</span></a>
+      <a href="https://developer.mozilla.org/es/">MDN Web Docs <span>referencia web</span></a>
+      <a href="https://doc.rust-lang.org/book/">The Rust Book <span>aprender Rust</span></a>
+      <a href="https://docs.rs/wry/">wry · docs.rs <span>el motor de ventanas WebView</span></a>
+    </nav>
+
+    <p class="note">
+      <strong>Pestañas dormidas:</strong> cuando cambias de pestaña, la anterior destruye su WebView.
+      Solo se conservan su URL y su título (<code>cattho://home</code> es esta página). Esa es la
+      razón por la que la memoria no crece con cada pestaña abierta.
+    </p>
+  </main>
+</body>
+</html>

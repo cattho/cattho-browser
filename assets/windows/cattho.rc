@@ -1,0 +1,5 @@
+// Recurso de icono del ejecutable de Cattho para Windows.
+// Lo compila build.rs y lo enlaza a cattho-browser.exe.
+// El .ico multirresolucion (16, 24, 32, 48, 64 y 256 px) se genera con
+// scripts/logo/build_assets.mjs a partir de assets/logo/cattho-icon.svg.
+1 ICON "cattho-icon.ico"

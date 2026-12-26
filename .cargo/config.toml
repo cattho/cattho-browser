@@ -1,0 +1,8 @@
+# En Windows con toolchain GNU, el ld de binutils (MinGW/WinLibs) corrompe la tabla
+# de importaciones del .exe en debug/test: los imports raw-dylib de los crates
+# windows-* quedan sin descriptor de DLL y el binario revienta al arrancar con
+# STATUS_ACCESS_VIOLATION (0xC0000005), incluso antes de main.
+# rust-lld (incluido en el toolchain de Rust) enlaza bien. El wrapper usa el gcc de
+# MinGW como driver y le pasa -fuse-ld=lld apuntando a rust-lld.
+[target.x86_64-pc-windows-gnu]
+linker = "scripts/gnu-lld-linker.cmd"

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Navegación bloqueada · Cattho</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111318;
+      --panel: #171a21;
+      --line: #2a2f3b;
+      --text: #e6e9f2;
+      --muted: #8b93a7;
+      --danger: #f7768e;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 40px 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", Roboto, Ubuntu, Cantarell, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    main { width: min(680px, 100%); }
+    .badge {
+      display: inline-block;
+      margin: 0 0 12px;
+      padding: 3px 8px;
+      border: 1px solid #5a2a36;
+      border-radius: 4px;
+      background: #2a161c;
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+    }
+    h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.15; font-weight: 650; }
+    .reason { margin: 0 0 22px; color: #c7ccd9; }
+    dl {
+      margin: 0 0 22px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+    dt { color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+    code { color: #c8d3f5; font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; font-size: 13px; }
+    .hint { margin: 0; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="badge">CATTHO · RED</p>
+    <h1>Navegación bloqueada</h1>
+    <p class="reason">{{REASON}}</p>
+    <dl>
+      <dt>URL solicitada</dt>
+      <dd><code>{{ATTEMPTED}}</code></dd>
+    </dl>
+    <p class="hint">
+      La petición se detuvo en la cadena de red de Rust antes de entregarla al WebView.
+      Escribe otra dirección en la barra superior para continuar.
+    </p>
+  </main>
+</body>
+</html>

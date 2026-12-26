@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cattho Browser
+Comment=Navegador web ultraligero con WebView nativo y pestañas dormidas
+Exec=cattho-browser %U
+Icon=cattho-browser
+Terminal=false
+Categories=Network;WebBrowser;
+StartupWMClass=cattho-browser

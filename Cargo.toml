@@ -1,0 +1,31 @@
+[package]
+name = "cattho-browser"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+description = "Navegador de escritorio ultraligero con WebView nativo y pestañas dormidas."
+license = "MIT"
+
+[dependencies]
+# Ventana + event loop nativo (el mismo que usa Tauri por debajo).
+tao = "0.38"
+# WebView nativo del sistema: WebView2 (Windows) / WebKitGTK (Linux).
+wry = "0.58"
+# Serialización del protocolo IPC entre la barra (JS) y Rust.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Parseo y normalización de URLs escritas en la barra.
+url = "2.5"
+
+# En Linux necesitamos GTK directamente para incrustar varios WebViews
+# en un gtk::Fixed (soporta X11 y Wayland).
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
+# Release pensado para binario pequeño y bajo consumo.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

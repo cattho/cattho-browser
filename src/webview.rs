@@ -1,0 +1,147 @@
+//! Construcción de las dos clases de WebView de Cattho.
+//!
+//! 1. Barra de UI (`build_toolbar`): persistente durante toda la sesión.
+//!    - Solo puede navegar dentro de `cattho://ui/...`.
+//!    - Es la única WebView con IPC (`window.ipc.postMessage`).
+//!    - Nunca abre ventanas nuevas.
+//!
+//! 2. Contenido (`build_content`): una por pestaña activa; se destruye al dormir la pestaña.
+//!    - No tiene IPC: las páginas remotas son no confiables.
+//!    - Su `navigation_handler` consulta la cadena de red antes de permitir una navegación.
+//!    - Los callbacks no tocan la app: envían `UserEvent` al event loop con `tab_id` + `view_id`.
+//!
+//! Los callbacks se registran al crear la WebView, por eso capturan `Arc<NetworkPipeline>`,
+//! `Arc<PageCache>` y un clon de `EventLoopProxy`. Nada de esto bloquea: el event loop de tao
+//! procesa los eventos en el hilo principal.
+
+use std::sync::Arc;
+
+use tao::event_loop::EventLoopProxy;
+use tao::window::Window;
+use wry::{NewWindowResponse, PageLoadEvent, Rect, WebView, WebViewBuilder};
+
+use crate::events::{LoadPhase, UserEvent, ViewId};
+use crate::network::{NetworkPipeline, Verdict};
+use crate::pages::PageCache;
+use crate::platform::{self, Layer};
+use crate::protocol::{is_ui_url, serve_local_page, serve_ui_asset, UI_URL};
+use crate::tabs::TabId;
+
+/// Crea la WebView de la barra superior (pestañas + navegación).
+pub fn build_toolbar(
+    window: &Window,
+    layer: &Layer,
+    bounds: Rect,
+    proxy: EventLoopProxy<UserEvent>,
+) -> wry::Result<WebView> {
+    let ipc_proxy = proxy;
+
+    let builder = WebViewBuilder::new()
+        .with_bounds(bounds)
+        // La barra solo sirve sus tres assets embebidos; nunca páginas de contenido.
+        .with_custom_protocol("cattho".into(), |_webview_id, request| {
+            serve_ui_asset(request.uri().path())
+        })
+        // Único puente JS -> Rust de toda la aplicación.
+        .with_ipc_handler(move |request| {
+            let _ = ipc_proxy.send_event(UserEvent::UiMessage(request.body().clone()));
+        })
+        // La barra no puede salir de su propia UI aunque una inyección lo intentara.
+        .with_navigation_handler(|url| is_ui_url(&url))
+        .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
+        .with_url(UI_URL);
+
+    platform::build_webview(builder, window, layer)
+}
+
+/// Crea la WebView de contenido de una pestaña activa.
+///
+/// `initial_url` debe ser una URL ya validada por la cadena de red (remota o local canónica).
+/// Se usa `with_url` (y no `load_url`) porque en Windows wry aplica ahí su workaround de
+/// protocolos custom (`cattho://...` -> `http://cattho....`), imprescindible para las páginas locales.
+#[allow(clippy::too_many_arguments)]
+pub fn build_content(
+    window: &Window,
+    layer: &Layer,
+    bounds: Rect,
+    tab_id: TabId,
+    view_id: ViewId,
+    initial_url: &str,
+    proxy: EventLoopProxy<UserEvent>,
+    page_cache: Arc<PageCache>,
+    pipeline: Arc<NetworkPipeline>,
+) -> wry::Result<WebView> {
+    let page_cache_for_protocol = Arc::clone(&page_cache);
+    let navigation_proxy = proxy.clone();
+    let navigation_pipeline = Arc::clone(&pipeline);
+    let title_proxy = proxy.clone();
+    let load_proxy = proxy.clone();
+    let new_window_proxy = proxy;
+
+    let builder = WebViewBuilder::new()
+        .with_bounds(bounds)
+        // Protocolo local de contenido: solo home/blocked, nunca los assets de la UI.
+        .with_custom_protocol("cattho".into(), move |_webview_id, request| {
+            let uri = request.uri().to_string();
+            serve_local_page(&uri, &page_cache_for_protocol)
+        })
+        // Toda navegación de nivel superior pasa por la cadena de responsabilidad.
+        .with_navigation_handler(move |url| {
+            if url.is_empty() || url == "about:blank" {
+                return true;
+            }
+            match navigation_pipeline.evaluate(&url) {
+                // Remota permitida, o página local válida: el motor puede cargarla.
+                // Las páginas locales se dejan pasar para no reconstruir en bucle:
+                // en Windows ya llegan aquí como `http://cattho.home/` y el protocolo
+                // custom las sirve; en Linux llegan como `cattho://home`.
+                Verdict::AllowNetwork { .. } | Verdict::ServeLocal { .. } => true,
+                // Bloqueada: cancelamos la navegación y pedimos a la app que reconstruya
+                // esta pestaña mostrando la página local de bloqueo.
+                Verdict::Blocked {
+                    attempted_url,
+                    reason,
+                } => {
+                    let _ = navigation_proxy.send_event(UserEvent::Blocked {
+                        tab_id,
+                        view_id,
+                        attempted_url,
+                        reason: reason.message(),
+                    });
+                    false
+                }
+            }
+        })
+        .with_document_title_changed_handler(move |title| {
+            let title = title.trim().to_string();
+            if !title.is_empty() {
+                let _ = title_proxy.send_event(UserEvent::PageTitle {
+                    tab_id,
+                    view_id,
+                    title,
+                });
+            }
+        })
+        .with_on_page_load_handler(move |event, url| {
+            let phase = match event {
+                PageLoadEvent::Started => LoadPhase::Started,
+                PageLoadEvent::Finished => LoadPhase::Finished,
+            };
+            let _ = load_proxy.send_event(UserEvent::PageLoad {
+                tab_id,
+                view_id,
+                phase,
+                url,
+            });
+        })
+        // `target="_blank"` y `window.open` no abren ventanas del sistema:
+        // se rechaza la ventana nativa y la app abre una pestaña de Cattho.
+        .with_new_window_req_handler(move |url, _features| {
+            let _ = new_window_proxy.send_event(UserEvent::NewWindow { tab_id, view_id, url });
+            NewWindowResponse::Deny
+        })
+        // Sin `.with_ipc_handler`: el contenido remoto no tiene puente hacia Rust.
+        .with_url(initial_url);
+
+    platform::build_webview(builder, window, layer)
+}

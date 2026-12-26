@@ -1,0 +1,13 @@
+{
+  "name": "cattho-logo-tools",
+  "private": true,
+  "type": "module",
+  "description": "Genera los PNG, el .ico y los RGBA crudos del logo de Cattho a partir de los SVG fuente.",
+  "scripts": {
+    "build": "node build_assets.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "png-to-ico": "^3.0.2"
+  }
+}
