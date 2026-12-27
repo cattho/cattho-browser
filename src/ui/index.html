@@ -71,7 +71,7 @@
       </div>
     </div>
 
-    <!-- Fila 2: navegación (42 px) -->
+    <!-- Fila 2: navegación (42 px): atrás/adelante/recargar, dirección, marcador y opciones -->
     <form id="nav-form" class="navbar" autocomplete="off">
       <div class="nav-buttons">
         <button id="back" class="nav-btn" type="button" title="Atrás" aria-label="Atrás" disabled>&#8592;</button>
@@ -91,11 +91,45 @@
         autocorrect="off"
         autocomplete="off"
       >
+      <!-- Añadir/quitar la página actual de marcadores (solo http/https). -->
+      <button id="bookmark" class="nav-btn tool-btn bookmark-btn" type="button" title="Añadir marcador" aria-label="Añadir marcador" aria-pressed="false" disabled>
+        <svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M8 1.9l1.86 3.77 4.16.6-3.01 2.93.71 4.15L8 11.39l-3.72 1.96.71-4.15-3.01-2.93 4.16-.6z"/>
+        </svg>
+      </button>
+      <!-- Menú de opciones: abre el panel/overlay dentro de esta misma WebView. -->
+      <button id="menu-btn" class="nav-btn tool-btn menu-btn" type="button" title="Opciones" aria-label="Opciones" aria-haspopup="true" aria-expanded="false">
+        <svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>
+        </svg>
+      </button>
     </form>
 
-    <!-- Fila 3: indicador de carga estático (2 px). Sin animaciones. -->
+    <!-- Fila 3 (opcional): barra de marcadores (28 px). Solo visible si hay marcadores. -->
+    <div id="bookmarks-bar" class="bookmarks-bar" role="toolbar" aria-label="Marcadores" hidden></div>
+
+    <!-- Fila final: indicador de carga estático (2 px). Sin animaciones. -->
     <div id="loading-line" class="loading-line" aria-hidden="true"></div>
+
+    <!-- Aviso breve (se oculta solo con un temporizador de JS, sin animaciones). -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Overlay de opciones: ocupa toda la ventana mientras Rust expande esta WebView. -->
+    <div id="overlay" class="overlay" hidden>
+      <div id="overlay-backdrop" class="overlay-backdrop"></div>
+      <section id="overlay-panel" class="overlay-panel" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+        <header class="overlay-head">
+          <button id="overlay-back" class="overlay-back" type="button" title="Volver al menú" aria-label="Volver al menú" hidden>&#8249;</button>
+          <h2 id="overlay-title" class="overlay-title">Opciones</h2>
+          <button id="overlay-close" class="overlay-close" type="button" title="Cerrar" aria-label="Cerrar">&times;</button>
+        </header>
+        <div id="overlay-body" class="overlay-body"></div>
+      </section>
+    </div>
   </div>
+
+  <!-- Selector de archivo para importar marcadores HTML (sin diálogos nativos extra). -->
+  <input id="import-file" type="file" accept=".html,.htm,text/html" hidden>
 
   <script src="app.js"></script>
 </body>

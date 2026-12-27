@@ -6,7 +6,8 @@
 //!    - Nunca abre ventanas nuevas.
 //!
 //! 2. Contenido (`build_content`): una por pestaña activa; se destruye al dormir la pestaña.
-//!    - No tiene IPC: las páginas remotas son no confiables.
+//!    - Tiene un canal IPC mínimo y filtrado: solo acepta dos mensajes fijos del monitor de
+//!      medios (`cattho:media:0/1`) para saber si la pestaña está reproduciendo audio/video.
 //!    - Su `navigation_handler` consulta la cadena de red antes de permitir una navegación.
 //!    - Los callbacks no tocan la app: envían `UserEvent` al event loop con `tab_id` + `view_id`.
 //!
@@ -26,6 +27,53 @@ use crate::pages::PageCache;
 use crate::platform::{self, Layer};
 use crate::protocol::{is_ui_url, serve_local_page, serve_ui_asset, UI_URL};
 use crate::tabs::TabId;
+
+/// Script mínimo inyectado en cada documento de contenido.
+///
+/// Escucha (en fase de captura, porque los eventos de `<video>`/`<audio>` no burbujean) los
+/// cambios de reproducción y avisa a Rust con uno de dos mensajes fijos. No lee ni envía datos
+/// de la página. Se ejecuta una sola vez por documento y solo en el marco principal.
+const MEDIA_MONITOR_SCRIPT: &str = r#"
+(function () {
+  try {
+    if (window.top !== window) return;
+  } catch (_) {
+    return;
+  }
+  if (!window.ipc) return;
+
+  var last = null;
+  function isPlaying() {
+    var media = document.querySelectorAll("video, audio");
+    for (var i = 0; i < media.length; i++) {
+      var item = media[i];
+      // "Reproduciendo" es la intención de reproducir: una pausa por buffering
+      // (waiting) no debe contar como pausa definitiva.
+      if (!item.paused && !item.ended) return true;
+    }
+    return false;
+  }
+  function report() {
+    var playing = isPlaying();
+    if (playing === last) return;
+    last = playing;
+    try {
+      window.ipc.postMessage(playing ? "cattho:media:1" : "cattho:media:0");
+    } catch (_) {}
+  }
+  var events = [
+    "play", "playing", "pause", "ended", "emptied", "abort",
+    "waiting", "canplay", "loadeddata", "seeking", "seeked"
+  ];
+  for (var i = 0; i < events.length; i++) {
+    document.addEventListener(events[i], report, true);
+  }
+  document.addEventListener("DOMContentLoaded", report);
+  window.addEventListener("load", report);
+  window.addEventListener("pagehide", function () { last = null; });
+  report();
+})();
+"#;
 
 /// Crea la WebView de la barra superior (pestañas + navegación).
 pub fn build_toolbar(
@@ -76,6 +124,7 @@ pub fn build_content(
     let navigation_pipeline = Arc::clone(&pipeline);
     let title_proxy = proxy.clone();
     let load_proxy = proxy.clone();
+    let media_proxy = proxy.clone();
     let new_window_proxy = proxy;
 
     let builder = WebViewBuilder::new()
@@ -137,10 +186,28 @@ pub fn build_content(
         // `target="_blank"` y `window.open` no abren ventanas del sistema:
         // se rechaza la ventana nativa y la app abre una pestaña de Cattho.
         .with_new_window_req_handler(move |url, _features| {
-            let _ = new_window_proxy.send_event(UserEvent::NewWindow { tab_id, view_id, url });
+            let _ = new_window_proxy.send_event(UserEvent::NewWindow {
+                tab_id,
+                view_id,
+                url,
+            });
             NewWindowResponse::Deny
         })
-        // Sin `.with_ipc_handler`: el contenido remoto no tiene puente hacia Rust.
+        // Canal IPC restringido a dos cadenas fijas del monitor de medios.
+        // Cualquier otro mensaje de la página se ignora sin efectos.
+        .with_ipc_handler(move |request| {
+            let playing = match request.body().as_str() {
+                "cattho:media:1" => true,
+                "cattho:media:0" => false,
+                _ => return,
+            };
+            let _ = media_proxy.send_event(UserEvent::MediaState {
+                tab_id,
+                view_id,
+                playing,
+            });
+        })
+        .with_initialization_script(MEDIA_MONITOR_SCRIPT)
         .with_url(initial_url);
 
     platform::build_webview(builder, window, layer)

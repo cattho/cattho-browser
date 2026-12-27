@@ -82,9 +82,11 @@
     </nav>
 
     <p class="note">
-      <strong>Pestañas dormidas:</strong> cuando cambias de pestaña, la anterior destruye su WebView.
-      Solo se conservan su URL y su título (<code>cattho://home</code> es esta página). Esa es la
-      razón por la que la memoria no crece con cada pestaña abierta.
+      <strong>Pestañas dormidas:</strong> cuando cambias de pestaña, la anterior destruye su WebView y
+      solo conserva su URL y su título (<code>cattho://home</code> es esta página). La única
+      excepción son hasta dos pestañas que estén reproduciendo audio o vídeo: siguen vivas pero
+      ocultas para que la reproducción no se pause. Esa es la razón por la que la memoria no crece
+      con cada pestaña abierta.
     </p>
   </main>
 </body>

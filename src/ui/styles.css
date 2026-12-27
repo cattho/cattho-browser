@@ -4,8 +4,9 @@
  * Reglas de bajo consumo:
  * - Sin animaciones, transiciones, filtros ni backdrop-filter.
  * - Sin fuentes ni imágenes externas (solo las del sistema).
- * - Medidas exactas: 34 px (pestañas) + 42 px (navegación) + 2 px (carga) = 78 px lógicos,
- *   que coinciden con TOOLBAR_HEIGHT_LOGICAL en src/app.rs.
+ * - Medidas exactas: 34 px (pestañas) + 42 px (navegación) + 2 px (carga) = 78 px lógicos.
+ *   Con la barra de marcadores visible se suman 28 px = 106 px.
+ *   Coinciden con TOOLBAR_BASE_HEIGHT_LOGICAL / BOOKMARKS_BAR_HEIGHT_LOGICAL en src/app.rs.
  */
 
 :root {
@@ -23,6 +24,10 @@
 
 * {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html,
@@ -61,10 +66,15 @@ button:focus-visible {
 }
 
 #app {
+  --bar-height: 78px;
   display: flex;
   flex-direction: column;
   height: 100%;
   background: var(--bg);
+}
+
+#app.has-bookmarks-bar {
+  --bar-height: 106px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -137,6 +147,19 @@ button:focus-visible {
 }
 
 .tab.sleeping .tab-sleep {
+  display: inline-block;
+}
+
+/* Pestaña que sigue reproduciendo audio/video (puede estar oculta en segundo plano). */
+.tab-media {
+  display: none;
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.tab.media .tab-media {
   display: inline-block;
 }
 
@@ -333,8 +356,388 @@ button:focus-visible {
   background: #141720;
 }
 
+/* Botones de herramientas al final de la barra de navegación: marcador y opciones. */
+.tool-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.tool-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bookmark-btn .tool-icon {
+  stroke-width: 1.2;
+}
+
+.bookmark-btn.is-bookmarked {
+  color: #f0c674;
+}
+
+.bookmark-btn.is-bookmarked .tool-icon {
+  fill: currentColor;
+}
+
+.menu-btn.is-open {
+  background: #262b38;
+  color: var(--text);
+}
+
 /* ------------------------------------------------------------------ */
-/* Fila 3: indicador de carga (2 px, estático)                         */
+/* Fila 3 (opcional): barra de marcadores (28 px)                      */
+/* ------------------------------------------------------------------ */
+
+.bookmarks-bar {
+  display: flex;
+  flex: 0 0 28px;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 8px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.bookmarks-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.bookmark-item {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  max-width: 190px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 4px;
+  color: #c3c9d8;
+  white-space: nowrap;
+}
+
+.bookmark-item:hover {
+  background: #1c2029;
+  color: var(--text);
+}
+
+.bookmark-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #3b4763;
+}
+
+.bookmark-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-more {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Panel / overlay de opciones y gestor de marcadores                  */
+/* ------------------------------------------------------------------ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: calc(var(--bar-height) + 6px) 10px 12px 10px;
+}
+
+.overlay-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 10, 14, 0.72);
+}
+
+.overlay-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 20px));
+  max-height: calc(100vh - var(--bar-height) - 18px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.overlay-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: #141720;
+}
+
+.overlay-back,
+.overlay-close {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.overlay-back {
+  font-size: 20px;
+}
+
+.overlay-back:hover,
+.overlay-close:hover {
+  background: #1e222c;
+  color: var(--text);
+}
+
+.overlay-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overlay-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.panel-notice {
+  flex: 0 0 auto;
+  margin: 0 4px 2px;
+  padding: 7px 9px;
+  border: 1px solid #34405c;
+  border-radius: 6px;
+  background: #131a29;
+  color: #c8d6f7;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.menu-item {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 5px;
+  color: var(--text);
+  text-align: left;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: #1e222c;
+}
+
+.menu-item:disabled {
+  color: var(--dim);
+}
+
+.menu-item-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.menu-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-item-hint {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.menu-item:disabled .menu-item-hint {
+  color: var(--dim);
+}
+
+.menu-check {
+  flex: 0 0 auto;
+  width: 14px;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1;
+  visibility: hidden;
+}
+
+.menu-item.is-checked .menu-check {
+  visibility: visible;
+}
+
+.menu-item.is-danger .menu-item-label {
+  color: #e8a29a;
+}
+
+.menu-sep {
+  flex: 0 0 auto;
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--line);
+}
+
+.panel-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 4px 4px;
+}
+
+.panel-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #1c2029;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.panel-btn:hover:not(:disabled) {
+  background: #262b38;
+}
+
+.panel-btn:disabled {
+  color: var(--dim);
+}
+
+.bookmark-row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 6px;
+  border-radius: 5px;
+}
+
+.bookmark-row:hover {
+  background: #1e222c;
+}
+
+.bookmark-open {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 0;
+  text-align: left;
+}
+
+.bookmark-row-title {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-row-url {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-remove {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.bookmark-remove:hover {
+  background: #3a2226;
+  color: #ffb4ab;
+}
+
+.empty-hint {
+  padding: 10px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ */
+/* Aviso breve (toast)                                                 */
+/* ------------------------------------------------------------------ */
+
+.toast {
+  position: fixed;
+  right: 12px;
+  bottom: 8px;
+  z-index: 60;
+  max-width: min(400px, calc(100vw - 24px));
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #1c2029;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fila final: indicador de carga (2 px, estático)                     */
 /* ------------------------------------------------------------------ */
 
 .loading-line {
