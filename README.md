@@ -5,7 +5,7 @@
 Navegador de escritorio ultraligero construido en **Rust** sobre **WebView2**.\
 Minimalista, rápido, sin telemetría ni procesos en segundo plano innecesarios.
 
-![Cattho Browser en funcionamiento](assets/screenshot.png)
+![Cattho Browser en funcionamiento](assets/images/cattho-browser-image.png)Ñ
 
 </div>
 
