@@ -62,6 +62,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .with_title("Cattho")
         .with_decorations(false)
         .with_maximized(true)
+        // Oculta hasta tener la barra y la pestaña inicial creadas: evita ver la ventana
+        // vacía (blanca) durante los primeros milisegundos del arranque.
+        .with_visible(false)
         .with_inner_size(LogicalSize::new(1180.0, 780.0))
         .with_min_inner_size(LogicalSize::new(720.0, 480.0))
         .with_window_icon(window_icon());
@@ -133,6 +136,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     // Pestaña inicial: `cattho://home`.
     app.open_initial_tab()?;
+    // Ya existen barra y contenido con fondo oscuro: mostrar la ventana.
+    app.window.set_visible(true);
 
     // `tao::EventLoop::run` nunca retorna; el tipo `!` encaja con el Result de `run`.
     event_loop.run(move |event, _, control_flow| {

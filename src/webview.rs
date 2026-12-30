@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use tao::event_loop::EventLoopProxy;
 use tao::window::Window;
-use wry::{NewWindowResponse, PageLoadEvent, Rect, WebView, WebViewBuilder};
+use wry::{NewWindowResponse, PageLoadEvent, Rect, WebView, WebViewBuilder, RGBA};
 
 use crate::events::{LoadPhase, UserEvent, ViewId};
 use crate::network::{NetworkPipeline, Verdict};
@@ -27,6 +27,11 @@ use crate::pages::PageCache;
 use crate::platform::{self, Layer};
 use crate::protocol::{is_ui_url, serve_local_page, serve_ui_asset, UI_URL};
 use crate::tabs::TabId;
+
+/// Fondo oscuro de la carcasa (`--bg` en `ui/styles.css` y `templates/home.html`).
+/// Se aplica al control WebView nativo para que no muestre su blanco por defecto
+/// mientras el HTML/CSS aún no ha pintado (parpadeo blanco al arrancar o al abrir pestañas).
+pub const BACKGROUND_COLOR: RGBA = (0x11, 0x13, 0x18, 0xff);
 
 /// Script mínimo inyectado en cada documento de contenido.
 ///
@@ -86,6 +91,7 @@ pub fn build_toolbar(
 
     let builder = WebViewBuilder::new()
         .with_bounds(bounds)
+        .with_background_color(BACKGROUND_COLOR)
         // La barra solo sirve sus tres assets embebidos; nunca páginas de contenido.
         .with_custom_protocol("cattho".into(), |_webview_id, request| {
             serve_ui_asset(request.uri().path())
@@ -129,6 +135,7 @@ pub fn build_content(
 
     let builder = WebViewBuilder::new()
         .with_bounds(bounds)
+        .with_background_color(BACKGROUND_COLOR)
         // Protocolo local de contenido: solo home/blocked, nunca los assets de la UI.
         .with_custom_protocol("cattho".into(), move |_webview_id, request| {
             let uri = request.uri().to_string();
